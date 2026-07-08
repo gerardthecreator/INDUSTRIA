@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema Industrial Integrado</title>
+
+    <!-- ============================================================
+         FUENTES Y LIBRERÍAS EXTERNAS
+         ============================================================ -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- ============================================================
+     FIREBASE SDKs - VERSIÓN COMPATIBLE
+     ============================================================ -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <!-- ============================================================
+         ESTILOS PROPIOS
+         ============================================================ -->
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="utils.css" />
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+    <!-- ============================================================
+         HEADER PRINCIPAL
+         ============================================================ -->
+    <header class="main-header">
+        <div class="header-content">
+            <div class="logo-area">
+                <i class="fa-solid fa-industry"></i>
+                <h1>SISTEMA INDUSTRIAL INTEGRADO</h1>
+            </div>
+            <div class="header-status">
+                <span id="current-date"><i class="fa-regular fa-calendar"></i> Cargando...</span>
+                <span id="sync-status"><i class="fa-solid fa-circle-check"></i> Sincronizado</span>
+                <span id="firebase-status"><i class="fa-brands fa-firebase"></i> Conectando...</span>
+                <span id="telegram-status" style="display:none;"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         NAVEGACIÓN PRINCIPAL (TABS)
+         ============================================================ -->
+    <nav class="main-nav" id="main-nav">
+        <button class="nav-btn active" data-tab="dashboard"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+        <button class="nav-btn" data-tab="transporte"><i class="fa-solid fa-truck"></i> Transporte</button>
+        <button class="nav-btn" data-tab="plastico"><i class="fa-solid fa-recycle"></i> Plástico</button>
+        <button class="nav-btn" data-tab="pelicula"><i class="fa-solid fa-film"></i> Película</button>
+        <button class="nav-btn" data-tab="carton-nacional"><i class="fa-solid fa-box"></i> Cartón Nacional</button>
+        <button class="nav-btn" data-tab="carton-importado"><i class="fa-solid fa-boxes"></i> Cartón Importado</button>
+        <button class="nav-btn" data-tab="mantenimiento"><i class="fa-solid fa-screwdriver-wrench"></i> Mantenimiento</button>
+        <button class="nav-btn" data-tab="carnet"><i class="fa-solid fa-id-card"></i> Carnet</button>
+        <button class="nav-btn" data-tab="nomina"><i class="fa-solid fa-coins"></i> Nómina</button>
+        <button class="nav-btn" data-tab="configuracion"><i class="fa-solid fa-gear"></i> Configuración</button>
+    </nav>
+
+    <!-- ============================================================
+         CONTENEDOR DE PESTAÑAS
+         ============================================================ -->
+    <div class="tab-content-wrapper">
+
+        <!-- ==========================================================
+        1. DASHBOARD – Resumen Ejecutivo
+        ========================================================== -->
+        <section id="tab-dashboard" class="tab-pane active">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-chart-pie"></i> Resumen Ejecutivo</h2>
+                    <span class="panel-badge">Actualizado: <span id="dash-update-time">hoy</span></span>
+                </div>
+                <div class="dashboard-grid" id="dash-summary">
+                    <div class="dash-card total"><h4>Total Empleados</h4><div class="value" id="dash-total-empleados">0</div></div>
+                    <div class="dash-card bruto"><h4>Nómina Semanal</h4><div class="value" id="dash-total-nomina">$0.00</div></div>
+                    <div class="dash-card neto"><h4>Kilos Procesados</h4><div class="value" id="dash-total-kilos">0</div></div>
+                    <div class="dash-card deducciones"><h4>Stock Total</h4><div class="value" id="dash-total-stock">0</div></div>
+                    <div class="dash-card plastico"><h4>Vehículos Críticos</h4><div class="value" id="dash-vehiculos-criticos">0</div></div>
+                    <div class="dash-card pelicula"><h4>Viajes del Mes</h4><div class="value" id="dash-viajes-mes">0</div></div>
+                </div>
+                <div class="row-2col">
+                    <div class="panel">
+                        <div class="panel-header"><h3><i class="fa-solid fa-chart-pie"></i> Distribución por Depto.</h3></div>
+                        <div class="chart-wrapper"><canvas id="chartDepartamentos"></canvas></div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3><i class="fa-solid fa-chart-line"></i> Evolución Semanal</h3></div>
+                        <div class="chart-wrapper"><canvas id="chartEvolucion"></canvas></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> Últimas Actividades</h3></div>
+                    <div id="ultimas-actividades"><p class="text-muted text-center">No hay registros recientes</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        2. TRANSPORTE – Viajes, Fletes y Nómina de Transporte
+        ========================================================== -->
+        <section id="tab-transporte" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-truck"></i> Gestión de Transporte</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalEmpleado(null, 'transporte')"><i class="fa-solid fa-plus"></i> Agregar Chofer</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFTransporte()"><i class="fa-solid fa-file-pdf"></i> PDF Nómina</button>
+                        <button class="btn btn-primary btn-sm" onclick="guardarNominaTransporte()"><i class="fa-solid fa-save"></i> Guardar Nómina</button>
+                    </div>
+                </div>
+
+                <!-- ===== FORMULARIO PARA REGISTRAR VIAJES ===== -->
+                <div style="background: var(--bg-body); padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid var(--info);">
+                    <h3 style="font-family: var(--font-title); font-size: 1.1rem; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-plus-circle" style="color: var(--info);"></i> Registrar Nuevo Viaje
+                    </h3>
+                    <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
+                        <div class="form-group">
+                            <label>Fecha</label>
+                            <input type="date" id="trip-date" />
+                        </div>
+                        <div class="form-group">
+                            <label>Chofer</label>
+                            <select id="trip-driver">
+                                <option value="">-- Seleccionar --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Vehículo</label>
+                            <select id="trip-vehicle">
+                                <option value="">-- Seleccionar --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo</label>
+                            <select id="trip-type" onchange="updateTripDestinations()">
+                                <option value="procedencia">Procedencia (Entrada)</option>
+                                <option value="destino">Destino (Salida)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label id="trip-location-label">Procedencia</label>
+                            <select id="trip-location">
+                                <option value="">-- Seleccionar --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                        <button class="btn btn-primary" onclick="addTrip()"><i class="fa-solid fa-plus"></i> Agregar Viaje</button>
+                    </div>
+                </div>
+
+                <!-- ===== FILTROS DE TRANSPORTE (Nómina) ===== -->
+                <div class="filter-panel">
+                    <div class="filter-grid">
+                        <div class="form-group"><label>Semana</label><input type="week" id="transporte-semana" /></div>
+                        <div class="form-group"><label>Tipo</label>
+                            <select id="transporte-filtro-tipo">
+                                <option value="all">Todos</option>
+                                <option value="chofer">Choferes</option>
+                                <option value="mecanico">Mecánicos</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Chofer</label>
+                            <select id="transporte-filtro-chofer"><option value="all">Todos</option></select>
+                        </div>
+                        <div class="form-group"><label>Buscar</label><input type="text" id="transporte-buscar" placeholder="Nombre..." /></div>
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-sm btn-primary" onclick="aplicarFiltrosTransporte()"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                        <span id="transporte-result-count" class="filter-result"></span>
+                    </div>
+                </div>
+
+                <!-- ===== TABLA DE NÓMINA DE TRANSPORTE ===== -->
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr>
+                            <th>Chofer/Mecánico</th><th>Tipo</th><th>Días</th><th>H. Extras</th><th>Comisiones</th><th>Descuentos</th><th>Ausencias</th><th>Total a Pagar</th><th style="width:60px;">Acción</th>
+                        </tr></thead>
+                        <tbody id="transporte-body"><tr><td colspan="9" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="7"><strong>TOTAL:</strong></td><td id="transporte-total">$0.00</td><td></td></tr></tfoot>
+                    </table>
+                </div>
+
+                <!-- ===== TABLA DE VIAJES REGISTRADOS ===== -->
+                <div style="margin-top: 20px; border-top:2px solid var(--border); padding-top: 15px;">
+                    <h3 style="font-family: var(--font-title);"><i class="fa-solid fa-route"></i> Viajes Registrados</h3>
+                    <div class="filter-panel" style="margin-top: 8px;">
+                        <div class="filter-grid">
+                            <div class="form-group"><label>Período</label>
+                                <select id="viajes-filter-period">
+                                    <option value="current-week">Esta Semana</option>
+                                    <option value="last-week">Semana Pasada</option>
+                                    <option value="current-month">Este Mes</option>
+                                    <option value="last-month">Mes Pasado</option>
+                                    <option value="custom">Rango Personalizado</option>
+                                    <option value="all">Todo</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Chofer</label>
+                                <select id="viajes-filter-driver"><option value="all">Todos</option></select>
+                            </div>
+                            <div class="form-group"><label>Buscar</label><input type="text" id="viajes-buscar" placeholder="Ubicación..." /></div>
+                            <div class="form-group" id="viajes-custom-range-start" style="display:none;">
+                                <label>Desde</label><input type="date" id="viajes-start-date" />
+                            </div>
+                            <div class="form-group" id="viajes-custom-range-end" style="display:none;">
+                                <label>Hasta</label><input type="date" id="viajes-end-date" />
+                            </div>
+                        </div>
+                        <div class="filter-actions">
+                            <button class="btn btn-sm btn-primary" onclick="aplicarFiltrosViajes()"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                            <button class="btn btn-sm btn-success" onclick="exportarExcelViajes()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                            <button class="btn btn-sm btn-success" onclick="exportarPDFViajes()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                            <button class="btn btn-sm btn-danger" onclick="clearAllTrips()"><i class="fa-solid fa-trash"></i> Limpiar Todo</button>
+                            <span id="viajes-result-count" class="filter-result"></span>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Fecha</th><th>Chofer</th><th>Vehículo</th><th>Tipo</th><th>Ubicación</th><th>Precio</th><th>Comisión</th><th>Acción</th></tr></thead>
+                            <tbody id="viajes-body"><tr><td colspan="8" class="text-center text-muted">Cargando...</td></tr></tbody>
+                            <tfoot><tr class="totals-row"><td colspan="5"><strong>TOTALES:</strong></td>
+                                <td id="viajes-total-price">$0.00</td><td id="viajes-total-commission">$0.00</td><td></td>
+                            </tr></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        3. PLÁSTICO – Recepción / Despacho
+        ========================================================== -->
+        <section id="tab-plastico" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-recycle"></i> Plástico - Recepción / Despacho</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalEmpleado(null, 'plastico')"><i class="fa-solid fa-user-plus"></i> Empleado</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFProduccion('plastico')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-primary btn-sm" onclick="guardarNominaProduccion('plastico')"><i class="fa-solid fa-save"></i> Guardar Nómina</button>
+                    </div>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-group"><label>Semana</label><input type="week" id="plastico-semana" /></div>
+                    <div class="filter-group"><label>Trabajador</label>
+                        <select id="plastico-filtro-trabajador"><option value="all">Todos</option></select>
+                    </div>
+                    <div class="filter-actions"><span id="plastico-result-count" class="filter-result"></span></div>
+                </div>
+
+                <!-- RECEPCIÓN PLÁSTICO -->
+                <h3 style="margin: 15px 0 10px;"><i class="fa-solid fa-arrow-down"></i> Recepción (Entrada)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addReceptionRow('plastico')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="reception-plastico-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th><th>Chofer</th>
+                            <th>Gabera</th><th>Tobo Color</th><th>Tobo Blanco</th>
+                            <th>Soplado B.</th><th>Soplado M.</th><th>PP</th>
+                            <th>Tanque</th><th>Carboya</th><th>Basura</th>
+                            <th>Total Kg</th><th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="reception-plastico-body"><tr><td colspan="15" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="3"><strong>TOTALES</strong></td>
+                            <td id="rec-plastico-gabera">0</td><td id="rec-plastico-toboColor">0</td><td id="rec-plastico-toboBlanco">0</td>
+                            <td id="rec-plastico-sopBlanco">0</td><td id="rec-plastico-sopMixto">0</td><td id="rec-plastico-pp">0</td>
+                            <td id="rec-plastico-tanque">0</td><td id="rec-plastico-carboya">0</td><td id="rec-plastico-basura">0</td>
+                            <td id="rec-plastico-totalKg">0</td><td id="rec-plastico-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <!-- DESPACHO PLÁSTICO -->
+                <h3 style="margin: 20px 0 10px;"><i class="fa-solid fa-arrow-up"></i> Despacho (Salida)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addDispatchRow('plastico')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="dispatch-plastico-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>PP Color</th><th>PP Negro</th><th>Soplado Color</th>
+                            <th>Soplado Blanco</th><th>Tobo Color</th><th>Gavera</th><th>Tobo Blanco</th>
+                            <th>Total Kg</th><th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="dispatch-plastico-body"><tr><td colspan="12" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="des-plastico-ppColor">0</td><td id="des-plastico-ppNegro">0</td><td id="des-plastico-sopColor">0</td>
+                            <td id="des-plastico-sopBlanco">0</td><td id="des-plastico-toboColor">0</td><td id="des-plastico-gavera">0</td>
+                            <td id="des-plastico-toboBlanco">0</td>
+                            <td id="des-plastico-totalKg">0</td><td id="des-plastico-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <div class="config-bar" style="padding:12px 20px; background:var(--bg-body); border-top:1px solid var(--border);">
+                    <label>Precio por Kg (defecto):</label>
+                    <input type="number" id="plastico-precio-kg" step="0.01" value="0.50" style="width:80px;" />
+                    <button class="btn btn-sm btn-outline" onclick="actualizarPrecioKg('plastico')"><i class="fa-solid fa-save"></i> Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        4. PELÍCULA – Recepción / Despacho
+        ========================================================== -->
+        <section id="tab-pelicula" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-film"></i> Película - Recepción / Despacho</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalEmpleado(null, 'pelicula')"><i class="fa-solid fa-user-plus"></i> Empleado</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFProduccion('pelicula')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-primary btn-sm" onclick="guardarNominaProduccion('pelicula')"><i class="fa-solid fa-save"></i> Guardar Nómina</button>
+                    </div>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-group"><label>Semana</label><input type="week" id="pelicula-semana" /></div>
+                    <div class="filter-group"><label>Trabajador</label>
+                        <select id="pelicula-filtro-trabajador"><option value="all">Todos</option></select>
+                    </div>
+                    <div class="filter-actions"><span id="pelicula-result-count" class="filter-result"></span></div>
+                </div>
+
+                <h3 style="margin: 15px 0 10px;"><i class="fa-solid fa-arrow-down"></i> Recepción (Entrada)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addReceptionRow('pelicula')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="reception-pelicula-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>Película Blanca (kg)</th><th>Película Color (kg)</th>
+                            <th>Total Kg</th><th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="reception-pelicula-body"><tr><td colspan="7" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="rec-pelicula-blanca">0</td><td id="rec-pelicula-color">0</td>
+                            <td id="rec-pelicula-totalKg">0</td><td id="rec-pelicula-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <h3 style="margin: 20px 0 10px;"><i class="fa-solid fa-arrow-up"></i> Despacho (Salida)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addDispatchRow('pelicula')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="dispatch-pelicula-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>Agua Panela (kg)</th><th>Peletizado (kg)</th>
+                            <th>Total Kg</th><th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="dispatch-pelicula-body"><tr><td colspan="7" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="des-pelicula-aguaPanela">0</td><td id="des-pelicula-peletizado">0</td>
+                            <td id="des-pelicula-totalKg">0</td><td id="des-pelicula-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <div class="config-bar" style="padding:12px 20px; background:var(--bg-body); border-top:1px solid var(--border);">
+                    <label>Precio por Kg (defecto):</label>
+                    <input type="number" id="pelicula-precio-kg" step="0.01" value="0.60" style="width:80px;" />
+                    <button class="btn btn-sm btn-outline" onclick="actualizarPrecioKg('pelicula')"><i class="fa-solid fa-save"></i> Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        5. CARTÓN NACIONAL – Recepción / Despacho
+        ========================================================== -->
+        <section id="tab-carton-nacional" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-box"></i> Cartón Nacional - Recepción / Despacho</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalEmpleado(null, 'carton-nacional')"><i class="fa-solid fa-user-plus"></i> Empleado</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFProduccion('carton-nacional')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-primary btn-sm" onclick="guardarNominaProduccion('carton-nacional')"><i class="fa-solid fa-save"></i> Guardar Nómina</button>
+                    </div>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-group"><label>Semana</label><input type="week" id="carton-nacional-semana" /></div>
+                    <div class="filter-group"><label>Trabajador</label>
+                        <select id="carton-nacional-filtro-trabajador"><option value="all">Todos</option></select>
+                    </div>
+                    <div class="filter-actions"><span id="carton-nacional-result-count" class="filter-result"></span></div>
+                </div>
+
+                <h3 style="margin: 15px 0 10px;"><i class="fa-solid fa-arrow-down"></i> Recepción (Entrada)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addReceptionRow('carton-nacional')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="reception-carton-nacional-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>Cartón (kg)</th><th>Archivo (kg)</th>
+                            <th>Descuento (%)</th><th>Peso Neto (kg)</th>
+                            <th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="reception-carton-nacional-body"><tr><td colspan="8" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="rec-carton-nacional-carton">0</td><td id="rec-carton-nacional-archivo">0</td>
+                            <td id="rec-carton-nacional-descuento">0</td>
+                            <td id="rec-carton-nacional-pesoNeto">0</td>
+                            <td id="rec-carton-nacional-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <h3 style="margin: 20px 0 10px;"><i class="fa-solid fa-arrow-up"></i> Despacho (Salida)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addDispatchRow('carton-nacional')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="dispatch-carton-nacional-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>Cantidad (kg)</th>
+                            <th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="dispatch-carton-nacional-body"><tr><td colspan="5" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="des-carton-nacional-cantidad">0</td>
+                            <td id="des-carton-nacional-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <div class="config-bar" style="padding:12px 20px; background:var(--bg-body); border-top:1px solid var(--border);">
+                    <label>Precio por Kg (defecto):</label>
+                    <input type="number" id="carton-nacional-precio-kg" step="0.01" value="0.40" style="width:80px;" />
+                    <button class="btn btn-sm btn-outline" onclick="actualizarPrecioKg('carton-nacional')"><i class="fa-solid fa-save"></i> Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        6. CARTÓN IMPORTADO – Recepción / Despacho
+        ========================================================== -->
+        <section id="tab-carton-importado" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-boxes"></i> Cartón Importado - Recepción / Despacho</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalEmpleado(null, 'carton-importado')"><i class="fa-solid fa-user-plus"></i> Empleado</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFProduccion('carton-importado')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-primary btn-sm" onclick="guardarNominaProduccion('carton-importado')"><i class="fa-solid fa-save"></i> Guardar Nómina</button>
+                    </div>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-group"><label>Semana</label><input type="week" id="carton-importado-semana" /></div>
+                    <div class="filter-group"><label>Trabajador</label>
+                        <select id="carton-importado-filtro-trabajador"><option value="all">Todos</option></select>
+                    </div>
+                    <div class="filter-actions"><span id="carton-importado-result-count" class="filter-result"></span></div>
+                </div>
+
+                <h3 style="margin: 15px 0 10px;"><i class="fa-solid fa-arrow-down"></i> Recepción (Entrada)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addReceptionRow('carton-importado')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="reception-carton-importado-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>Cartón (kg)</th><th>Archivo (kg)</th>
+                            <th>Descuento (%)</th><th>Peso Neto (kg)</th>
+                            <th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="reception-carton-importado-body"><tr><td colspan="8" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="rec-carton-importado-carton">0</td><td id="rec-carton-importado-archivo">0</td>
+                            <td id="rec-carton-importado-descuento">0</td>
+                            <td id="rec-carton-importado-pesoNeto">0</td>
+                            <td id="rec-carton-importado-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <h3 style="margin: 20px 0 10px;"><i class="fa-solid fa-arrow-up"></i> Despacho (Salida)</h3>
+                <div style="margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="addDispatchRow('carton-importado')"><i class="fa-solid fa-plus"></i> Agregar Fila</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="dispatch-carton-importado-table">
+                        <thead><tr>
+                            <th>Fecha</th><th>Cliente</th>
+                            <th>Caja Grande</th><th>Caja Pequeña</th>
+                            <th>Total Cajas</th><th>Total $</th><th>Acc.</th>
+                        </tr></thead>
+                        <tbody id="dispatch-carton-importado-body"><tr><td colspan="7" class="text-center text-muted">Cargando...</td></tr></tbody>
+                        <tfoot><tr class="totals-row"><td colspan="2"><strong>TOTALES</strong></td>
+                            <td id="des-carton-importado-cajaGrande">0</td><td id="des-carton-importado-cajaPequena">0</td>
+                            <td id="des-carton-importado-totalCajas">0</td>
+                            <td id="des-carton-importado-totalMoney">$0.00</td><td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+
+                <div class="config-bar" style="padding:12px 20px; background:var(--bg-body); border-top:1px solid var(--border);">
+                    <label>Precio por Kg (defecto):</label>
+                    <input type="number" id="carton-importado-precio-kg" step="0.01" value="0.45" style="width:80px;" />
+                    <button class="btn btn-sm btn-outline" onclick="actualizarPrecioKg('carton-importado')"><i class="fa-solid fa-save"></i> Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        7. MANTENIMIENTO – Flota y Reparaciones
+        ========================================================== -->
+        <section id="tab-mantenimiento" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-screwdriver-wrench"></i> Control de Mantenimiento</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalMantenimiento()"><i class="fa-solid fa-plus"></i> Registrar Reparación</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFMantenimiento()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+
+                <!-- Dashboard de Mantenimiento -->
+                <div class="dashboard-grid" id="mantenimiento-resumen">
+                    <div class="dash-card"><h4>Flota Total</h4><div class="value" id="maint-total-vehiculos">0</div></div>
+                    <div class="dash-card green"><h4>Al Día</h4><div class="value" id="maint-verde">0</div></div>
+                    <div class="dash-card yellow"><h4>Preventivo</h4><div class="value" id="maint-amarillo">0</div></div>
+                    <div class="dash-card red"><h4>Crítico</h4><div class="value" id="maint-rojo">0</div></div>
+                </div>
+
+                <!-- Tarjetas de Vehículos -->
+                <div class="fleet-grid" id="fleet-container"></div>
+
+                <!-- Historial de Reparaciones -->
+                <h3 style="margin: 20px 0 10px;"><i class="fa-solid fa-clock-rotate-left"></i> Historial de Reparaciones</h3>
+                <div class="filter-panel">
+                    <div class="filter-grid">
+                        <div class="form-group"><label>Período</label>
+                            <select id="maint-filter-period">
+                                <option value="all">Todo</option>
+                                <option value="this-week">Esta Semana</option>
+                                <option value="this-month">Este Mes</option>
+                                <option value="custom">Rango Personalizado</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Vehículo</label>
+                            <select id="maint-filter-vehicle"><option value="all">Todos</option></select>
+                        </div>
+                        <div class="form-group" id="maint-custom-range-start" style="display:none;">
+                            <label>Desde</label><input type="date" id="maint-start-date" />
+                        </div>
+                        <div class="form-group" id="maint-custom-range-end" style="display:none;">
+                            <label>Hasta</label><input type="date" id="maint-end-date" />
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-sm btn-primary" onclick="aplicarFiltrosMantenimiento()"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                        <span id="maint-history-count" class="filter-result"></span>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Vehículo</th><th>Tipo</th><th>Descripción</th><th>Costo ($)</th><th>Acción</th></tr></thead>
+                        <tbody id="maint-history-body"><tr><td colspan="6" class="text-center text-muted">Cargando...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        8. CARNET – Generador de Carnets
+        ========================================================== -->
+        <section id="tab-carnet" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-id-card"></i> Generador de Carnets</h2>
+                </div>
+                <div class="carnet-layout">
+                    <div class="carnet-config">
+                        <div class="form-group">
+                            <label>Seleccionar Empleado</label>
+                            <select id="carnet-empleado-select"><option value="">-- Seleccionar --</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Logo de la Empresa</label>
+                            <input type="file" id="carnet-logo-upload" accept="image/*" />
+                        </div>
+                        <div class="form-group">
+                            <label>Fondo del Carnet</label>
+                            <input type="file" id="carnet-bg-upload" accept="image/*" />
+                        </div>
+                        <div class="form-group">
+                            <label>Foto del Empleado</label>
+                            <input type="file" id="carnet-photo-upload" accept="image/*" />
+                        </div>
+                        <div class="form-group">
+                            <label>Ancho (cm)</label>
+                            <input type="number" id="carnet-width" value="8.6" step="0.1" />
+                        </div>
+                        <div class="form-group">
+                            <label>Alto (cm)</label>
+                            <input type="number" id="carnet-height" value="13.8" step="0.1" />
+                        </div>
+                        <div class="form-group">
+                            <label>Tamaño del Logo (px): <span id="carnet-logo-size-label">80</span></label>
+                            <input type="range" id="carnet-logo-size" min="30" max="350" value="80" style="width:100%; cursor:pointer;">
+                        </div>
+                        <div class="form-group">
+                            <label>Tamaño de la Foto (px): <span id="carnet-photo-size-label">120</span></label>
+                            <input type="range" id="carnet-photo-size" min="60" max="350" value="120" style="width:100%; cursor:pointer;">
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="generarCarnet()"><i class="fa-solid fa-id-card"></i> Generar</button>
+                            <button class="btn btn-success" onclick="descargarCarnetPDF()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                            <button class="btn btn-success" onclick="descargarCarnetPNG()"><i class="fa-solid fa-image"></i> PNG</button>
+                        </div>
+                    </div>
+                    <div class="carnet-preview">
+                        <div id="carnet-preview-area" class="carnet-wrapper">
+                            <div id="carnet-canvas" class="carnet-canvas">
+                                <img id="carnet-logo-preview" class="carnet-logo" src="" alt="Logo" />
+                                <div class="carnet-photo-frame">
+                                    <img id="carnet-photo-preview" class="carnet-photo" src="" alt="Foto" />
+                                </div>
+                                <div class="carnet-info">
+                                    <div id="carnet-cargo" class="badge-cargo">CARGO</div>
+                                    <div id="carnet-nombre" class="worker-name size-xl">NOMBRE COMPLETO</div>
+                                    <div id="carnet-id" class="worker-id">C.I.V: 00.000.000</div>
+                                    <div id="carnet-servicio" class="badge-servicio">SERVICIO / UNIDAD</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        9. NÓMINA – Gestión de Nómina Semanal
+        ========================================================== -->
+        <section id="tab-nomina" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-coins"></i> Gestión de Nómina Semanal</h2>
+                    <div class="panel-actions">
+                        <button class="btn btn-success btn-sm" onclick="recalcularNomina()"><i class="fa-solid fa-calculator"></i> Recalcular</button>
+                        <button class="btn btn-primary btn-sm" onclick="guardarNominaGlobal()"><i class="fa-solid fa-save"></i> Guardar Nómina</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarPDFNomina()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-success btn-sm" onclick="exportarExcelNomina()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+
+                <!-- Filtros de Nómina -->
+                <div class="filter-panel">
+                    <div class="filter-grid">
+                        <div class="form-group"><label>Período</label>
+                            <select id="nomina-filter-period">
+                                <option value="current-week">Esta Semana</option>
+                                <option value="last-week">Semana Pasada</option>
+                                <option value="current-month">Este Mes</option>
+                                <option value="last-month">Mes Pasado</option>
+                                <option value="custom">Rango Personalizado</option>
+                                <option value="all">Todo</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Departamento</label>
+                            <select id="nomina-filter-dept">
+                                <option value="all">Todos</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Régimen</label>
+                            <select id="nomina-filter-tipo">
+                                <option value="all">Todos</option>
+                                <option value="kilo">Por Kilo</option>
+                                <option value="dias">Por Días</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Buscar</label><input type="text" id="nomina-buscar" placeholder="Nombre..." /></div>
+                        <div class="form-group" id="nomina-custom-range-start" style="display:none;">
+                            <label>Desde</label><input type="date" id="nomina-start-date" />
+                        </div>
+                        <div class="form-group" id="nomina-custom-range-end" style="display:none;">
+                            <label>Hasta</label><input type="date" id="nomina-end-date" />
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-sm btn-primary" onclick="aplicarFiltrosNomina()"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                        <span id="nomina-result-count" class="filter-result"></span>
+                    </div>
+                </div>
+
+                <!-- Tabla de Nómina -->
+                <div class="table-wrap">
+                    <table id="nomina-table">
+                        <thead id="nomina-thead"></thead>
+                        <tbody id="nomina-body"><tr><td colspan="10" class="text-center text-muted">Cargando empleados...</td></tr></tbody>
+                        <tfoot id="nomina-tfoot"></tfoot>
+                    </table>
+                </div>
+
+                <!-- Resumen de Nómina -->
+                <div style="padding:12px 20px; background:var(--bg-body); border-top:1px solid var(--border); display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:space-between;">
+                    <div>
+                        <span style="font-weight:700;">Resumen:</span>
+                        <span id="nomina-resumen-empleados">0 empleados</span> |
+                        <span id="nomina-resumen-bruto">Bruto: $0.00</span> |
+                        <span id="nomina-resumen-descuentos">Descuentos: $0.00</span> |
+                        <span id="nomina-resumen-netos" style="color:var(--success); font-weight:700;">Neto: $0.00</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-danger" onclick="limpiarDescuentosNomina()"><i class="fa-solid fa-eraser"></i> Limpiar Descuentos</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================
+        10. CONFIGURACIÓN – Ajustes Generales
+        ========================================================== -->
+        <section id="tab-configuracion" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-gear"></i> Configuración General</h2>
+                </div>
+                <div class="config-grid">
+
+                    <!-- Datos de la Empresa -->
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-building"></i> Empresa</h4>
+                        <div class="form-group"><label>Nombre</label><input type="text" id="config-company-name" /></div>
+                        <div class="form-group"><label>RIF</label><input type="text" id="config-company-rif" /></div>
+                        <div class="form-group"><label>Dirección</label><input type="text" id="config-company-address" /></div>
+                        <div class="form-group"><label>Teléfono</label><input type="text" id="config-company-phone" /></div>
+                        <button class="btn btn-primary btn-sm" onclick="guardarConfigEmpresa()"><i class="fa-solid fa-save"></i> Guardar</button>
+                    </div>
+
+                    <!-- Precios Generales -->
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-dollar-sign"></i> Precios Generales</h4>
+                        <div class="form-group"><label>Día normal (lun-vie) $</label><input type="number" id="config-dia-normal" step="0.5" value="10" /></div>
+                        <div class="form-group"><label>Fin de semana $</label><input type="number" id="config-dia-fin-semana" step="0.5" value="12" /></div>
+                        <div class="form-group"><label>Hora extra $</label><input type="number" id="config-hora-extra" step="0.5" value="1.5" /></div>
+                        <button class="btn btn-primary btn-sm" onclick="guardarConfigPreciosGenerales()"><i class="fa-solid fa-save"></i> Guardar</button>
+                    </div>
+
+                    <!-- Precios de Compra Globales -->
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-cart-shopping"></i> Precios de Compra (Globales)</h4>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; font-size:0.8rem;">
+                            <span><strong>PLÁSTICO</strong></span><span></span>
+                            <label>Gabera:</label><input type="number" id="config-precio-plastico-gabera" step="0.01" value="0" style="width:70px;" />
+                            <label>Tobo Color:</label><input type="number" id="config-precio-plastico-toboColor" step="0.01" value="0" style="width:70px;" />
+                            <label>Tobo Blanco:</label><input type="number" id="config-precio-plastico-toboBlanco" step="0.01" value="0" style="width:70px;" />
+                            <label>Soplado Blanco:</label><input type="number" id="config-precio-plastico-sopBlanco" step="0.01" value="0" style="width:70px;" />
+                            <label>Soplado Mixto:</label><input type="number" id="config-precio-plastico-sopMixto" step="0.01" value="0" style="width:70px;" />
+                            <label>PP:</label><input type="number" id="config-precio-plastico-pp" step="0.01" value="0" style="width:70px;" />
+                            <label>Tanque:</label><input type="number" id="config-precio-plastico-tanque" step="0.01" value="0" style="width:70px;" />
+                            <label>Carboya:</label><input type="number" id="config-precio-plastico-carboya" step="0.01" value="0" style="width:70px;" />
+                            <label>Basura:</label><input type="number" id="config-precio-plastico-basura" step="0.01" value="0" style="width:70px;" />
+                            <span><strong>PELÍCULA</strong></span><span></span>
+                            <label>Blanca:</label><input type="number" id="config-precio-pelicula-blanca" step="0.01" value="0.30" style="width:70px;" />
+                            <label>Color:</label><input type="number" id="config-precio-pelicula-color" step="0.01" value="0.25" style="width:70px;" />
+                            <span><strong>CARTÓN NACIONAL</strong></span><span></span>
+                            <label>Cartón:</label><input type="number" id="config-precio-cn-carton" step="0.01" value="0.10" style="width:70px;" />
+                            <label>Archivo:</label><input type="number" id="config-precio-cn-archivo" step="0.01" value="0.05" style="width:70px;" />
+                            <span><strong>CARTÓN IMPORTADO</strong></span><span></span>
+                            <label>Cartón:</label><input type="number" id="config-precio-ci-carton" step="0.01" value="0.12" style="width:70px;" />
+                            <label>Archivo:</label><input type="number" id="config-precio-ci-archivo" step="0.01" value="0.06" style="width:70px;" />
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="guardarConfigPreciosCompra()"><i class="fa-solid fa-save"></i> Guardar</button>
+                        <small style="display:block; margin-top:4px; color:var(--text-muted);">Estos precios se usan si el cliente no tiene precios específicos.</small>
+                    </div>
+
+                    <!-- Precios de Venta Globales -->
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-tag"></i> Precios de Venta (Globales)</h4>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; font-size:0.8rem;">
+                            <span><strong>PLÁSTICO</strong></span><span></span>
+                            <label>PP Color:</label><input type="number" id="config-precio-plastico-ppColor" step="0.01" value="0" style="width:70px;" />
+                            <label>PP Negro:</label><input type="number" id="config-precio-plastico-ppNegro" step="0.01" value="0" style="width:70px;" />
+                            <label>Soplado Color:</label><input type="number" id="config-precio-plastico-sopColor" step="0.01" value="0" style="width:70px;" />
+                            <label>Soplado Blanco:</label><input type="number" id="config-precio-plastico-sopBlancoVenta" step="0.01" value="0" style="width:70px;" />
+                            <label>Tobo Color:</label><input type="number" id="config-precio-plastico-toboColorVenta" step="0.01" value="0" style="width:70px;" />
+                            <label>Gavera:</label><input type="number" id="config-precio-plastico-gavera" step="0.01" value="0" style="width:70px;" />
+                            <label>Tobo Blanco:</label><input type="number" id="config-precio-plastico-toboBlancoVenta" step="0.01" value="0" style="width:70px;" />
+                            <span><strong>PELÍCULA</strong></span><span></span>
+                            <label>Agua Panela:</label><input type="number" id="config-precio-pelicula-aguaPanela" step="0.01" value="0.50" style="width:70px;" />
+                            <label>Peletizado:</label><input type="number" id="config-precio-pelicula-peletizado" step="0.01" value="0.60" style="width:70px;" />
+                            <span><strong>CARTÓN NACIONAL</strong></span><span></span>
+                            <label>Kg:</label><input type="number" id="config-precio-cn-kg" step="0.01" value="0.15" style="width:70px;" />
+                            <span><strong>CARTÓN IMPORTADO</strong></span><span></span>
+                            <label>Caja Grande:</label><input type="number" id="config-precio-ci-cajaGrande" step="0.01" value="5.00" style="width:70px;" />
+                            <label>Caja Pequeña:</label><input type="number" id="config-precio-ci-cajaPequena" step="0.01" value="3.00" style="width:70px;" />
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="guardarConfigPreciosVenta()"><i class="fa-solid fa-save"></i> Guardar</button>
+                        <small style="display:block; margin-top:4px; color:var(--text-muted);">Estos precios se usan si el cliente no tiene precios específicos.</small>
+                    </div>
+
+                    <!-- ===== SECCIÓN: SUELDOS BASE Y AUSENCIAS ===== -->
+                    <div class="config-card" style="grid-column: span 2; border: 2px solid var(--success);">
+                        <div id="config-sueldos-base"></div>
+                    </div>
+
+                    <!-- Gestión de Clientes -->
+                    <div class="config-card" style="grid-column: span 2; border: 2px solid var(--info);">
+                        <h4><i class="fa-solid fa-users-gear"></i> Gestión de Clientes y Precios por Cliente</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+                            Administra los clientes y asigna precios específicos por material.
+                        </p>
+                        <div style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span><strong>Clientes Registrados:</strong> <span id="client-count">0</span></span>
+                            <button class="btn btn-primary btn-sm" onclick="abrirModalCliente()"><i class="fa-solid fa-plus"></i> Agregar Cliente</button>
+                        </div>
+                        <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
+                            <table id="clientes-config-table">
+                                <thead>
+                                    <tr><th>Cliente</th><th>Plástico Compra</th><th>Película Compra</th><th>Cartón Nac. Compra</th><th>Cartón Imp. Compra</th><th style="width:80px;">Acción</th></tr>
+                                </thead>
+                                <tbody id="clientes-config-body"><tr><td colspan="6" class="text-center text-muted">Cargando clientes...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Firebase Status -->
+                    <div class="config-card" style="border: 2px solid var(--info);">
+                        <h4><i class="fa-brands fa-firebase"></i> Estado de Firebase</h4>
+                        <div id="firebase-status-config" style="padding: 10px 0;">
+                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                                <span style="font-weight:600;">Estado:</span>
+                                <span id="firebase-connection-status" style="color:var(--warning);">Conectando...</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                                <span style="font-weight:600;">Usuario:</span>
+                                <span id="firebase-user-status">No autenticado</span>
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+                                <button class="btn btn-sm btn-primary" onclick="firebase.sincronizarTodo()">
+                                    <i class="fa-solid fa-sync"></i> Sincronizar ahora
+                                </button>
+                                <button class="btn btn-sm btn-success" onclick="firebase.auth.loginAnonimo()">
+                                    <i class="fa-solid fa-user-secret"></i> Login anónimo
+                                </button>
+                                <button class="btn btn-sm btn-outline" onclick="mostrarModalLogin()">
+                                    <i class="fa-solid fa-sign-in-alt"></i> Login
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="firebase.auth.logout()">
+                                    <i class="fa-solid fa-sign-out-alt"></i> Logout
+                                </button>
+                            </div>
+                            <div style="margin-top:10px; font-size:0.75rem; color:var(--text-muted);">
+                                <span>Última sincronización: <span id="last-sync-time">Nunca</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Telegram (oculto, ya no se usa pero se mantiene por compatibilidad) -->
+                    <div class="config-card" style="display:none;">
+                        <h4><i class="fa-brands fa-telegram"></i> Bot de Telegram</h4>
+                        <!-- ... contenido oculto ... -->
+                    </div>
+
+                    <!-- Importar/Exportar JSON -->
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-arrows-rotate"></i> Datos</h4>
+                        <button class="btn btn-primary btn-sm" onclick="exportarJSON()"><i class="fa-solid fa-download"></i> Exportar JSON</button>
+                        <div class="form-group" style="margin-top:10px;">
+                            <label>Importar JSON</label>
+                            <input type="file" id="import-json-input" accept=".json" />
+                            <button class="btn btn-primary btn-sm" onclick="importarJSON()"><i class="fa-solid fa-upload"></i> Importar</button>
+                        </div>
+                        <div class="form-group" style="margin-top:10px;">
+                            <label>Modo de importación</label>
+                            <select id="import-mode">
+                                <option value="replace">Sobrescribir todo</option>
+                                <option value="merge">Fusionar</option>
+                                <option value="add">Solo agregar nuevos</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="limpiarTodosDatos()"><i class="fa-solid fa-trash"></i> Limpiar todo</button>
+                    </div>
+
+                    <!-- Gestión de Empleados -->
+                    <div class="config-card" style="grid-column: span 2;">
+                        <h4><i class="fa-solid fa-users"></i> Gestión de Empleados</h4>
+                        <div class="table-wrap">
+                            <table id="config-empleados-table">
+                                <thead><tr>
+                                    <th>Nombre</th><th>Cédula</th><th>Departamento</th><th>Cargo</th><th>Tipo Pago</th><th>Valor</th><th>Estado</th><th>Acción</th>
+                                </tr></thead>
+                                <tbody id="config-empleados-body"><tr><td colspan="8" class="text-center text-muted">Cargando...</td></tr></tbody>
+                            </table>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalEmpleado()"><i class="fa-solid fa-plus"></i> Agregar Empleado</button>
+                    </div>
+
+                    <!-- Cargos y Departamentos -->
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-tags"></i> Cargos</h4>
+                        <div id="config-cargos-list"></div>
+                        <button class="btn btn-primary btn-sm" onclick="agregarCargo()"><i class="fa-solid fa-plus"></i> Agregar</button>
+                    </div>
+                    <div class="config-card">
+                        <h4><i class="fa-solid fa-building"></i> Departamentos</h4>
+                        <div id="config-deptos-list"></div>
+                        <button class="btn btn-primary btn-sm" onclick="agregarDepartamento()"><i class="fa-solid fa-plus"></i> Agregar</button>
+                    </div>
+
+                    <!-- Configuración de Rutas (Transporte) -->
+                    <div class="config-card" style="grid-column: span 2;">
+                        <h4><i class="fa-solid fa-map-location-dot"></i> Configuración de Rutas (Transporte)</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+                            Gestiona las procedencias y destinos con sus precios, comisiones y kilometraje.
+                        </p>
+                        <div id="routes-config-container"></div>
+                    </div>
+
+                    <!-- Stock y Balance General -->
+                    <div class="config-card" style="grid-column: span 2;">
+                        <h4><i class="fa-solid fa-boxes-stacked"></i> Stock y Balance General</h4>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px;">
+                            <div style="border:1px solid var(--border); padding:10px; border-radius:6px;">
+                                <h5 style="font-size:0.8rem; margin-bottom:4px;">Plástico</h5>
+                                <div>Recibido: <span id="stock-plastico-recibido">0</span> kg</div>
+                                <div>Despachado: <span id="stock-plastico-despachado">0</span> kg</div>
+                                <div><strong>Disponible: <span id="stock-plastico-disponible">0</span> kg</strong></div>
+                                <div>Inversión: <span id="money-plastico-inversion">$0.00</span></div>
+                                <div>Ventas: <span id="money-plastico-venta">$0.00</span></div>
+                                <div><strong>Balance: <span id="balance-plastico">$0.00</span></strong></div>
+                            </div>
+                            <div style="border:1px solid var(--border); padding:10px; border-radius:6px;">
+                                <h5 style="font-size:0.8rem; margin-bottom:4px;">Película</h5>
+                                <div>Recibido: <span id="stock-pelicula-recibido">0</span> kg</div>
+                                <div>Despachado: <span id="stock-pelicula-despachado">0</span> kg</div>
+                                <div><strong>Disponible: <span id="stock-pelicula-disponible">0</span> kg</strong></div>
+                                <div>Inversión: <span id="money-pelicula-inversion">$0.00</span></div>
+                                <div>Ventas: <span id="money-pelicula-venta">$0.00</span></div>
+                                <div><strong>Balance: <span id="balance-pelicula">$0.00</span></strong></div>
+                            </div>
+                            <div style="border:1px solid var(--border); padding:10px; border-radius:6px;">
+                                <h5 style="font-size:0.8rem; margin-bottom:4px;">Cartón Nacional</h5>
+                                <div>Recibido: <span id="stock-carton-nacional-recibido">0</span> kg</div>
+                                <div>Despachado: <span id="stock-carton-nacional-despachado">0</span> kg</div>
+                                <div><strong>Disponible: <span id="stock-carton-nacional-disponible">0</span> kg</strong></div>
+                                <div>Inversión: <span id="money-carton-nacional-inversion">$0.00</span></div>
+                                <div>Ventas: <span id="money-carton-nacional-venta">$0.00</span></div>
+                                <div><strong>Balance: <span id="balance-carton-nacional">$0.00</span></strong></div>
+                            </div>
+                            <div style="border:1px solid var(--border); padding:10px; border-radius:6px;">
+                                <h5 style="font-size:0.8rem; margin-bottom:4px;">Cartón Importado</h5>
+                                <div>Recibido: <span id="stock-carton-importado-recibido">0</span> kg</div>
+                                <div>Despachado: <span id="stock-carton-importado-despachado">0</span> kg</div>
+                                <div><strong>Disponible: <span id="stock-carton-importado-disponible">0</span> kg</strong></div>
+                                <div>Inversión: <span id="money-carton-importado-inversion">$0.00</span></div>
+                                <div>Ventas: <span id="money-carton-importado-venta">$0.00</span></div>
+                                <div><strong>Balance: <span id="balance-carton-importado">$0.00</span></strong></div>
+                            </div>
+                        </div>
+                        <div style="margin-top:16px; border-top:2px solid var(--border); padding-top:12px; display:flex; justify-content:space-around; flex-wrap:wrap;">
+                            <div><strong>Total Invertido:</strong> <span id="balance-total-paid">$0.00</span></div>
+                            <div><strong>Total Ventas:</strong> <span id="balance-total-earned">$0.00</span></div>
+                            <div><strong style="font-size:1.1rem;">UTILIDAD NETA: <span id="balance-net">$0.00</span></strong></div>
+                        </div>
+                    </div>
+
+                </div><!-- fin config-grid -->
+            </div>
+        </section>
+
+    </div><!-- fin tab-content-wrapper -->
+
+    <!-- ============================================================
+         FOOTER
+         ============================================================ -->
+    <footer class="main-footer">
+        <p>Sistema Industrial Integrado · Datos almacenados localmente y en Firebase · Versión 2.0</p>
+    </footer>
+
+</div><!-- fin app-container -->
+
+<!-- ============================================================
+     BOTÓN FLOTANTE PARA ENVÍO A TELEGRAM (opcional - se mantiene por compatibilidad)
+     ============================================================ -->
+<button class="telegram-fab" id="telegram-fab" title="Enviar pendientes a Telegram" style="display:none;">
+    <i class="fa-brands fa-telegram"></i>
+    <span class="badge-count" id="telegram-pending-count" style="display:none;">0</span>
+    <span class="tooltip">Enviar pendientes a Telegram</span>
+</button>
+
+<!-- ============================================================
+     MODALES
+     ============================================================ -->
+
+<!-- Modal: Empleado -->
+<div class="modal-bg" id="modal-empleado">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3 id="modal-empleado-titulo"><i class="fa-solid fa-user-plus"></i> Nuevo Empleado</h3>
+            <button class="modal-close" onclick="cerrarModalEmpleado()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="form-empleado">
+                <input type="hidden" id="emp-id" />
+                <div class="form-row">
+                    <div class="form-group"><label>Cédula *</label><input type="text" id="emp-cedula" required /></div>
+                    <div class="form-group"><label>Nombres *</label><input type="text" id="emp-nombres" required /></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Apellidos *</label><input type="text" id="emp-apellidos" required /></div>
+                    <div class="form-group"><label>Departamento</label><select id="emp-departamento"></select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Cargo</label><select id="emp-cargo"></select></div>
+                    <div class="form-group"><label>Teléfono</label><input type="text" id="emp-telefono" /></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Fecha Ingreso</label><input type="date" id="emp-fechaIngreso" /></div>
+                    <div class="form-group"><label>Estado</label>
+                        <select id="emp-estado"><option value="activo">Activo</option><option value="inactivo">Inactivo</option></select>
+                    </div>
+                </div>
+                <div class="form-row" id="emp-tipo-pago-group">
+                    <div class="form-group"><label>Tipo de Pago</label>
+                        <select id="emp-tipo-pago"><option value="semanal">Semanal</option><option value="kilo">Por Kilo</option></select>
+                    </div>
+                    <div class="form-group"><label>Valor ($)</label><input type="number" id="emp-valor-pago" step="0.01" /></div>
+                </div>
+                <div class="form-row" id="emp-transporte-group" style="display:none;">
+                    <div class="form-group"><label>Tipo (Transporte)</label>
+                        <select id="emp-tipo-transporte"><option value="chofer">Chofer</option><option value="mecanico">Mecánico</option></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Dirección</label><input type="text" id="emp-direccion" /></div>
+                    <div class="form-group"><label>Banco</label><input type="text" id="emp-banco" /></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>N° Cuenta</label><input type="text" id="emp-cuenta" /></div>
+                    <div class="form-group"><label>Alergias</label><input type="text" id="emp-alergias" /></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Enfermedades</label><input type="text" id="emp-enfermedades" /></div>
+                    <div class="form-group"><label>Limitaciones</label><input type="text" id="emp-limitaciones" /></div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="cerrarModalEmpleado()">Cancelar</button>
+            <button class="btn btn-primary" onclick="guardarEmpleado()"><i class="fa-solid fa-save"></i> Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Cliente -->
+<div class="modal-bg" id="modal-cliente">
+    <div class="modal modal-xl">
+        <div class="modal-header">
+            <h3 id="modal-cliente-titulo"><i class="fa-solid fa-user-plus"></i> Agregar Cliente</h3>
+            <button class="modal-close" onclick="cerrarModalCliente()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="form-cliente">
+                <input type="hidden" id="cliente-id" />
+                <div class="form-row">
+                    <div class="form-group"><label>Nombre del Cliente *</label><input type="text" id="cliente-nombre" placeholder="Ej: PROVEEDOR X" required /></div>
+                </div>
+                <div style="display:flex; gap:4px; border-bottom:2px solid var(--border); margin:15px 0 10px;">
+                    <button type="button" class="btn btn-sm cliente-tab-btn active" data-tab="cliente-tab-plastico" onclick="cambiarTabCliente('plastico')">Plástico</button>
+                    <button type="button" class="btn btn-sm cliente-tab-btn" data-tab="cliente-tab-pelicula" onclick="cambiarTabCliente('pelicula')">Película</button>
+                    <button type="button" class="btn btn-sm cliente-tab-btn" data-tab="cliente-tab-carton-nacional" onclick="cambiarTabCliente('carton-nacional')">Cartón Nacional</button>
+                    <button type="button" class="btn btn-sm cliente-tab-btn" data-tab="cliente-tab-carton-importado" onclick="cambiarTabCliente('carton-importado')">Cartón Importado</button>
+                </div>
+                <!-- Contenido de pestañas -->
+                <div id="cliente-tab-plastico" class="cliente-tab-content active"></div>
+                <div id="cliente-tab-pelicula" class="cliente-tab-content" style="display:none;"></div>
+                <div id="cliente-tab-carton-nacional" class="cliente-tab-content" style="display:none;"></div>
+                <div id="cliente-tab-carton-importado" class="cliente-tab-content" style="display:none;"></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="cerrarModalCliente()">Cancelar</button>
+            <button class="btn btn-primary" onclick="guardarCliente()"><i class="fa-solid fa-save"></i> Guardar Cliente</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Mantenimiento -->
+<div class="modal-bg" id="modal-mantenimiento">
+    <div class="modal">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-screwdriver-wrench"></i> Registrar Reparación</h3>
+            <button class="modal-close" onclick="cerrarModalMantenimiento()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="form-mantenimiento">
+                <div class="form-row">
+                    <div class="form-group"><label>Vehículo *</label><select id="maint-vehiculo" required></select></div>
+                    <div class="form-group"><label>Tipo *</label><select id="maint-tipo" required></select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Fecha *</label><input type="date" id="maint-fecha" required /></div>
+                    <div class="form-group"><label>Costo ($) *</label><input type="number" id="maint-costo" step="0.01" required /></div>
+                </div>
+                <div class="form-group"><label>Descripción *</label><input type="text" id="maint-descripcion" required /></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="cerrarModalMantenimiento()">Cancelar</button>
+            <button class="btn btn-primary" onclick="guardarMantenimiento()"><i class="fa-solid fa-save"></i> Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Detalle de Vehículo -->
+<div class="modal-bg" id="modal-vehiculo">
+    <div class="modal modal-xl">
+        <div class="modal-header">
+            <h3 id="modal-vehiculo-titulo"><i class="fa-solid fa-truck"></i> Detalle del Vehículo</h3>
+            <button class="modal-close" onclick="cerrarModalVehiculo()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="modal-vehiculo-body">
+            <p class="text-muted text-center">Cargando...</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="cerrarModalVehiculo()">Cerrar</button>
+            <button class="btn btn-primary" onclick="abrirRegistroMantenimiento()"><i class="fa-solid fa-plus"></i> Registrar Mantenimiento</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Confirmación genérica -->
+<div class="modal-bg" id="modal-confirm">
+    <div class="modal" style="max-width:400px;">
+        <div class="modal-header">
+            <h3 id="confirm-titulo"><i class="fa-solid fa-triangle-exclamation"></i> Confirmar</h3>
+            <button class="modal-close" onclick="cerrarConfirm()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="confirm-mensaje"><p>¿Está seguro?</p></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="cerrarConfirm()">Cancelar</button>
+            <button class="btn btn-danger" id="confirm-btn" onclick="ejecutarConfirm()">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     SCRIPTS – Carga en orden jerárquico
+     ============================================================ -->
+<script src="core.js"></script>
+<script src="functions.js"></script>
+<script src="firebase.js"></script>
+<script src="general.js"></script>
+<script src="departamentos.js"></script>
+<script src="transporte.js"></script>
+<script src="mantenimiento.js"></script>
+<script src="nomina.js"></script>
+<script src="carnet.js"></script>
+<script src="system.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
